@@ -71,7 +71,9 @@ export async function getDb(): Promise<DbWrapper> {
   if (!initPromise) {
     initPromise = (async () => {
       const initSqlJs = require('sql.js')
-      const SQL = await initSqlJs()
+      const SQL = await initSqlJs({
+        locateFile: (file: string) => `https://sql.js.org/dist/${file}`
+      })
       let db: SqlJsDb
       if (fs.existsSync(DB_PATH)) {
         const buffer = fs.readFileSync(DB_PATH)
