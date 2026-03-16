@@ -71,9 +71,18 @@ export async function getDb(): Promise<DbWrapper> {
   if (!initPromise) {
     initPromise = (async () => {
       const initSqlJs = require('sql.js')
-      const SQL = await initSqlJs({
-        locateFile: (file: string) => `https://sql.js.org/dist/${file}`
-      })
+      let sqlOptions: any = {}
+
+      // On Vercel serverless, we need to fetch the WASM binary manually
+      // because the filesystem doesn't have it bundled
+      if (process.env.VERCEL === '1') {
+        const wasmUrl = 'https://sql.js.org/dist/sql-wasm.wasm'
+        const response = await fetch(wasmUrl)
+        const wasmBinary = await response.arrayBuffer()
+        sqlOptions = { wasmBinary: new Uint8Array(wasmBinary) }
+      }
+
+      const SQL = await initSqlJs(sqlOptions)
       let db: SqlJsDb
       if (fs.existsSync(DB_PATH)) {
         const buffer = fs.readFileSync(DB_PATH)
